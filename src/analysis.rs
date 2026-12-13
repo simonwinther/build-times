@@ -952,7 +952,7 @@ mod tests {
         assert_eq!(rows("failed"), [5]);
         assert_eq!(rows("nov switch"), [622, 90]);
         assert_eq!(rows(">1m"), [622, 90]);
-        assert_eq!(rows("<1m pinned"), [5, 45]);
+        assert_eq!(rows("<1m nixos-rebuild"), [5, 45]);
         assert_eq!(rows("2026-11-03"), [45]);
         assert_eq!(rows("december"), Vec::<u32>::new());
         assert!(Query::parse("  ").is_empty());
@@ -967,10 +967,10 @@ mod tests {
             .iter()
             .map(|t| history.tool_name(t.tool))
             .collect();
-        assert_eq!(names, ["pinned", "nh"]);
-        let pinned = &analysis.tools[0];
-        assert_eq!((pinned.attempts, pinned.succeeded), (3, 2));
-        let share = pinned.activation_share.unwrap();
+        assert_eq!(names, ["nixos-rebuild", "nh"]);
+        let default = &analysis.tools[0];
+        assert_eq!((default.attempts, default.succeeded), (3, 2));
+        let share = default.activation_share.unwrap();
         assert!((share - 122.0 / 744.0).abs() < 1e-9);
         assert_eq!(analysis.granularity, Granularity::Day);
         let buckets = &analysis.view(&history, Metric::Build).buckets;

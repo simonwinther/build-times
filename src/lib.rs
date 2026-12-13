@@ -1,5 +1,5 @@
-//! Charts and analyses NixOS build and activation durations recorded by
-//! `nixos-rebuild-desktop` and the `nh` wrapper in `times.csv`.
+//! Charts and analyses NixOS build and activation durations recorded in
+//! `times.csv`.
 
 pub mod analysis;
 pub mod app;

@@ -62,7 +62,7 @@ fn shows_details_tooltips_and_overlays() {
     let text = screen(&mut app, 140, 40);
     assert!(text.contains("Percentiles"));
     assert!(text.contains("By tool"));
-    assert!(text.contains("pinned"));
+    assert!(text.contains("nixos-rebuild"));
     assert!(text.contains("Daily build"), "{text}");
     press(&mut app, KeyCode::Char('i'));
     assert!(matches!(app.overlay, Some(Overlay::Inspect { .. })));

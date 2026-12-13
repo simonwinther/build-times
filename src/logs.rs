@@ -1,7 +1,7 @@
-//! Run logs that `nixos-rebuild-desktop` keeps beside `times.csv`, named
+//! Optional run logs kept beside `times.csv`, named
 //! `YYYYMMDDTHHMMSSZ-PID.log` after the run's start, and the facts they hold:
 //! the source revision, the `flake.lock` hash, how much Nix had to build and
-//! download, and why a run failed. `nh` runs keep no log here.
+//! download, and why a run failed.
 //!
 //! Logs are read on a background thread, newest first, so the interface
 //! starts at once and fills in details as they arrive.

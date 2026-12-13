@@ -7,8 +7,7 @@ use std::{ffi::OsString, path::PathBuf};
 pub const USAGE: &str = "\
 Usage: build-times [OPTIONS] [TIMES.csv]
 
-Chart and analyse NixOS rebuild durations recorded by nixos-rebuild-desktop
-(tool \"pinned\") and the nh wrapper (tool \"nh\").
+Chart and analyse NixOS build and activation durations recorded in times.csv.
 
 Arguments:
   [TIMES.csv]          Duration log [default: $XDG_STATE_HOME/nixos-rebuild/times.csv]
@@ -18,7 +17,7 @@ Options:
                        (the default when stdin or stdout is not a terminal)
   -i, --interactive    Always open the interactive view
       --json           Print the analysis as JSON
-  -t, --tool NAME      Only rebuilds recorded by NAME (pinned, nh)
+  -t, --tool NAME      Only rebuilds recorded by NAME (e.g. nixos-rebuild, nh)
   -s, --since WHEN     Only rebuilds started within a span (12h, 7d, 4w, 6m, 1y)
                        or on or after a date (2026-11-01)
   -u, --until DATE     Only rebuilds started before DATE
@@ -157,7 +156,7 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, String
     Ok(Command::Run(options))
 }
 
-/// `$XDG_STATE_HOME/nixos-rebuild/times.csv`, as `nixos-rebuild-desktop` writes it.
+/// `$XDG_STATE_HOME/nixos-rebuild/times.csv`, falling back to `~/.local/state`.
 pub fn default_path() -> Option<PathBuf> {
     let state = std::env::var_os("XDG_STATE_HOME")
         .filter(|v| !v.is_empty())

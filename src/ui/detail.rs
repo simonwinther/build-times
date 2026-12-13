@@ -57,23 +57,23 @@ pub fn lines(app: &App, position: usize, width: usize) -> Vec<Line<'static>> {
     let view = app.view();
     let metric = app.metric;
     let facts = app.logs.facts.get(rebuild.started);
+    let clock = format::time(rebuild.started, "%H:%M:%S");
+    let mut about = format!(
+        "  {} · {}",
+        format::ago(rebuild.started, app.now),
+        app.tool_name(rebuild.tool)
+    );
+    // The file line is the least useful part, so it goes first when narrow.
+    let file_line = format!(" · line {}", rebuild.line);
+    if clock.chars().count() + about.chars().count() + file_line.chars().count() <= width {
+        about.push_str(&file_line);
+    }
     let mut lines = vec![
         Line::styled(
             format::time(rebuild.started, "%A %d %B %Y"),
             theme::strong(),
         ),
-        Line::from(vec![
-            Span::raw(format::time(rebuild.started, "%H:%M:%S")),
-            Span::styled(
-                format!(
-                    "  {} · {} · line {}",
-                    format::ago(rebuild.started, app.now),
-                    app.tool_name(rebuild.tool),
-                    rebuild.line
-                ),
-                theme::muted(),
-            ),
-        ]),
+        Line::from(vec![Span::raw(clock), Span::styled(about, theme::muted())]),
         Line::from(""),
     ];
     let status = match (rebuild.outcome(), rebuild.kind) {

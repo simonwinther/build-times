@@ -688,7 +688,9 @@ mod tests {
     fn describes_tools_filters_failures_and_malformed_lines() {
         let out = report(SAMPLE, &Filter::default(), false, None);
         assert!(
-            out.contains("by tool: pinned 2 builds, median 5m 33s · nh 1 build, median 1m 30s"),
+            out.contains(
+                "by tool: nixos-rebuild 2 builds, median 5m 33s · nh 1 build, median 1m 30s"
+            ),
             "{out}"
         );
         assert!(out.contains("skipped 1 malformed line(s): 7"));
@@ -701,11 +703,11 @@ mod tests {
         assert!(out.contains("1 successful build (nh)"), "{out}");
         let filter = Filter {
             include_failed: true,
-            query: Query::parse("pinned"),
+            query: Query::parse("nixos-rebuild"),
             ..Filter::default()
         };
         let out = report(SAMPLE, &filter, false, None);
-        assert!(out.contains("matching \"pinned\""), "{out}");
+        assert!(out.contains("matching \"nixos-rebuild\""), "{out}");
         assert!(out.contains("failed (exit 1)"), "{out}");
     }
 
@@ -714,7 +716,7 @@ mod tests {
         let out = report(SAMPLE, &Filter::default(), false, None);
         let rows: Vec<&str> = out
             .lines()
-            .filter(|l| l.ends_with("pinned") || l.ends_with("nh"))
+            .filter(|l| l.ends_with("nixos-rebuild") || l.ends_with("nh"))
             .collect();
         assert_eq!(rows.len(), 3);
         let tool_column = |row: &str| row[..row.rfind("  ").unwrap()].chars().count();
@@ -726,7 +728,7 @@ mod tests {
         assert!(out.contains("… 2 earlier rebuilds"), "{out}");
         let listed = out
             .lines()
-            .filter(|l| l.ends_with("pinned") || l.ends_with("nh"))
+            .filter(|l| l.ends_with("nixos-rebuild") || l.ends_with("nh"))
             .count();
         assert_eq!(listed, 1, "{out}");
     }
@@ -801,7 +803,7 @@ mod tests {
         let out = render_json(&scope, "/tmp/\"times\".csv");
         assert!(out.starts_with('{') && out.ends_with("}\n"), "{out}");
         assert!(out.contains(r#""file":"/tmp/\"times\".csv""#), "{out}");
-        assert!(out.contains(r#""tools":[{"name":"pinned""#), "{out}");
+        assert!(out.contains(r#""tools":[{"name":"nixos-rebuild""#), "{out}");
         assert!(out.contains(r#""outcome":"failed","exit":1"#), "{out}");
         assert!(out.contains(r#""median_ci95":[]"#), "{out}");
         assert!(

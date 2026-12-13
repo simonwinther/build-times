@@ -363,8 +363,9 @@ fn draw_tools(frame: &mut Frame, area: Rect, app: &App) {
     let block = panel("By tool · outcomes");
     let inner = block.inner(area);
     frame.render_widget(block, area);
+    let tool = app.longest_tool_name().clamp(8, 16);
     // Narrow panels drop the 90th percentile and the activation share.
-    let full = inner.width >= 62;
+    let full = inner.width >= 54 + tool;
     let mut headings = vec![
         "tool",
         "runs",
@@ -374,7 +375,7 @@ fn draw_tools(frame: &mut Frame, area: Rect, app: &App) {
         "p50 act",
         "act share",
     ];
-    let mut widths = vec![8u16, 5, 5, 9, 9, 8, 9];
+    let mut widths = vec![tool, 5, 5, 9, 9, 8, 9];
     if !full {
         for drop in ["act share", "p90 build"] {
             let index = headings.iter().position(|h| *h == drop).unwrap_or(0);

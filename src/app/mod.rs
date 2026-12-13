@@ -586,6 +586,16 @@ impl App {
         self.history.tool_name(tool)
     }
 
+    /// Characters in the longest name among the tools in view.
+    pub fn longest_tool_name(&self) -> u16 {
+        let longest = self
+            .analysis
+            .tools
+            .iter()
+            .map(|t| self.tool_name(t.tool).chars().count());
+        longest.max().unwrap_or(0).min(usize::from(u16::MAX)) as u16
+    }
+
     /// The chosen metric's view of the analysis.
     pub fn view(&self) -> &crate::analysis::MetricView {
         self.analysis.view(&self.history, self.metric)

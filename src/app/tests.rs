@@ -110,7 +110,7 @@ fn typing_a_filter_narrows_live_and_escape_restores() {
     let mut app = sample_app("query", SAMPLE);
     app.handle(key(KeyCode::Char('/')));
     assert!(app.filtering.is_some());
-    type_text(&mut app, "pinned");
+    type_text(&mut app, "nixos-rebuild");
     assert_eq!(app.analysis.rows.len(), 2);
     // Keys go to the prompt, not to actions.
     assert_eq!(app.handle(key(KeyCode::Char('q'))), Flow::Redraw);
@@ -118,12 +118,12 @@ fn typing_a_filter_narrows_live_and_escape_restores() {
     app.handle(key(KeyCode::Backspace));
     app.handle(key(KeyCode::Enter));
     assert!(app.filtering.is_none());
-    assert_eq!(app.filter.query.text(), "pinned");
+    assert_eq!(app.filter.query.text(), "nixos-rebuild");
     app.handle(key(KeyCode::Char('/')));
     type_text(&mut app, " >10m");
     assert_eq!(app.analysis.rows.len(), 1);
     app.handle(key(KeyCode::Esc));
-    assert_eq!(app.filter.query.text(), "pinned");
+    assert_eq!(app.filter.query.text(), "nixos-rebuild");
     assert_eq!(app.analysis.rows.len(), 2);
     // Esc in the main view clears the filter before it quits.
     assert_eq!(app.handle(key(KeyCode::Esc)), Flow::Redraw);

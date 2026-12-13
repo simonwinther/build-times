@@ -1,7 +1,7 @@
 //! Rebuild history recorded in `times.csv`.
 //!
-//! `nixos-rebuild-desktop` appends one line per action and the `nh` wrapper
-//! appends lines tagged with a fifth field:
+//! A rebuild wrapper appends one line per action. The optional fifth field
+//! names the tool; lines without it belong to [`DEFAULT_TOOL`]:
 //!
 //! ```text
 //! started,operation,seconds,exit[,via]
@@ -19,9 +19,8 @@ use std::{fs, io, path::Path};
 /// Seconds since the Unix epoch, UTC.
 pub type Timestamp = i64;
 
-/// The label of rebuilds recorded by `nixos-rebuild-desktop`, which builds the
-/// pinned checkout with `--max-jobs 1 --cores 4`.
-pub const PINNED: &str = "pinned";
+/// The tool of lines without a `via` field.
+pub const DEFAULT_TOOL: &str = "nixos-rebuild";
 
 /// Index into [`History::tools`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -153,7 +152,7 @@ const REMEMBERED_MALFORMED_LINES: usize = 8;
 pub struct History {
     /// Ordered by start time; ties keep file order.
     pub rebuilds: Vec<Rebuild>,
-    /// Tool names; index 0 is always [`PINNED`].
+    /// Tool names; index 0 is always [`DEFAULT_TOOL`].
     pub tools: Vec<Box<str>>,
     pub diagnostics: Diagnostics,
 }
@@ -168,7 +167,7 @@ impl History {
         let mut history = Self {
             // Records average about 40 bytes.
             rebuilds: Vec::with_capacity(text.len() / 48),
-            tools: vec![PINNED.into()],
+            tools: vec![DEFAULT_TOOL.into()],
             diagnostics: Diagnostics::default(),
         };
         // The successful build that the next activation belongs to.
@@ -244,7 +243,7 @@ impl History {
     }
 
     fn intern(&mut self, via: &str) -> ToolId {
-        let name = if via.is_empty() { PINNED } else { via };
+        let name = if via.is_empty() { DEFAULT_TOOL } else { via };
         if let Some(index) = self.tools.iter().position(|tool| &**tool == name) {
             return ToolId(index as u8);
         }
@@ -261,10 +260,7 @@ impl History {
     }
 
     pub fn tool_named(&self, name: &str) -> Option<ToolId> {
-        let name = match name {
-            "desktop" | "nixos-rebuild-desktop" | "" => PINNED,
-            other => other,
-        };
+        let name = if name.is_empty() { DEFAULT_TOOL } else { name };
         self.tools
             .iter()
             .position(|tool| &**tool == name)
@@ -426,7 +422,7 @@ mod tests {
             Some(at("2026-11-02T16:40:21Z"))
         );
         assert_eq!((ok[1].seconds, ok[1].activation), (45, None));
-        assert_eq!(history.tool_name(ok[1].tool), PINNED);
+        assert_eq!(history.tool_name(ok[1].tool), DEFAULT_TOOL);
         assert_eq!(ok[2].activation.map(|a| a.seconds), Some(20));
         assert_eq!(history.tool_name(ok[2].tool), "nh");
     }

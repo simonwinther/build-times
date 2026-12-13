@@ -272,7 +272,7 @@ pub const BINDINGS: &[Binding] = &[
         &[Char('f')],
         Action::CycleTool,
         Group::Data,
-        "tool: all, pinned, nh",
+        "tool: all, then each recorded tool",
     ),
     bind(
         &[Char('p')],

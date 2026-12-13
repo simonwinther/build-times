@@ -32,11 +32,11 @@ enum Column {
 }
 
 impl Column {
-    fn width(self) -> u16 {
+    fn width(self, tool: u16) -> u16 {
         match self {
             Self::Number => 5,
             Self::Started => 16,
-            Self::Tool => 7,
+            Self::Tool => tool,
             Self::Build | Self::Total => 8,
             Self::Activation => 10,
             Self::Bar => 0,
@@ -86,7 +86,7 @@ impl Column {
 }
 
 /// Columns that fit, dropping the least useful first; the bar takes the rest.
-fn columns(width: u16, derivations: bool) -> Vec<Column> {
+fn columns(width: u16, derivations: bool, tool: u16) -> Vec<Column> {
     use Column::*;
     let mut columns = vec![
         Number,
@@ -104,7 +104,7 @@ fn columns(width: u16, derivations: bool) -> Vec<Column> {
         columns.retain(|c| *c != Derivations);
     }
     for drop in [Derivations, Total, Change, Tool, Number] {
-        let fixed: u16 = columns.iter().map(|c| c.width() + 1).sum();
+        let fixed: u16 = columns.iter().map(|c| c.width(tool) + 1).sum();
         if fixed + 10 <= width {
             break;
         }
@@ -143,8 +143,10 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, hits: &mut Hits) {
     hits.table_offset = offset;
 
     let derivations = !app.logs.facts.is_empty();
-    let columns = columns(body.width, derivations);
-    let fixed: u16 = columns.iter().map(|c| c.width() + 1).sum();
+    // Fits the longest tool name and the "tool ↑" heading, within reason.
+    let tool = app.longest_tool_name().clamp(6, 16);
+    let columns = columns(body.width, derivations, tool);
+    let fixed: u16 = columns.iter().map(|c| c.width(tool) + 1).sum();
     let bar_width = body.width.saturating_sub(fixed).max(1);
     let metric = app.metric;
     let view = app.view();
@@ -182,7 +184,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, hits: &mut Hits) {
         let width = if *column == Column::Bar {
             bar_width
         } else {
-            column.width()
+            column.width(tool)
         };
         if let Some(key) = column.sort_key() {
             hits.headers.push((Rect::new(x, area.y + 1, width, 1), key));
@@ -204,7 +206,7 @@ pub fn draw(frame: &mut Frame, area: Rect, app: &App, hits: &mut Hits) {
         .iter()
         .map(|c| match c {
             Column::Bar => Constraint::Length(bar_width),
-            other => Constraint::Length(other.width()),
+            other => Constraint::Length(other.width(tool)),
         })
         .collect();
     let range = if rows == 0 {

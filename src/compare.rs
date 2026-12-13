@@ -145,11 +145,15 @@ impl Comparison {
         let (Some(shift), Some(test)) = (contrast.shift, contrast.test) else {
             return format!("Too few {} values to compare.", metric.label());
         };
-        let (b, a, p) = (
-            capitalize(&self.b.label),
-            &self.a.label,
-            format::p_value(test.p),
-        );
+        let (b, a) = match self.versus {
+            // Tool names keep their case.
+            Versus::Tools => (
+                format!("With {}", self.b.label),
+                format!("with {}", self.a.label),
+            ),
+            _ => (capitalize(&self.b.label), self.a.label.clone()),
+        };
+        let p = format::p_value(test.p);
         let metric = metric.label();
         if shift.abs() < 0.005 {
             return format!("{b}, {metric} runs typically take as long as {a} ({p}).");
@@ -232,7 +236,7 @@ pub fn compare(
                         .collect::<Vec<_>>()
                 };
                 (
-                    "one tool against the other; pinned builds use --max-jobs 1".into(),
+                    "one tool against the other".into(),
                     history.tool_name(first.tool).to_owned(),
                     history.tool_name(second.tool).to_owned(),
                     of(first.tool),
@@ -353,7 +357,7 @@ mod tests {
         let tools = compare(&history, &analysis, Versus::Tools, None, now).unwrap();
         assert_eq!(
             (tools.a.label.as_str(), tools.b.label.as_str()),
-            ("pinned", "nh")
+            ("nixos-rebuild", "nh")
         );
         assert_eq!(tools.a.positions.len() + tools.b.positions.len(), 30);
         let far = at("2027-06-01T00:00:00Z");

@@ -48,7 +48,7 @@ fn synthetic(rebuilds: usize) -> String {
     text
 }
 
-/// A build log like the ones `nixos-rebuild-desktop` writes.
+/// A run log with every line the log reader extracts facts from.
 fn synthetic_log(derivations: usize) -> String {
     let mut text = String::from(
         "NixOS lambda: build. Log: /state/x.log\nRepository: /home/user/nixos-config\n\
