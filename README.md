@@ -1,31 +1,16 @@
 # build-times
 
-An interactive terminal analytics TUI and CLI report generator for NixOS build and activation durations.
+A terminal UI for seeing how long your NixOS rebuilds take.
 
-![build-times timeline view showing stacked NixOS build and activation durations, rolling median, lock updates, and per-rebuild details](docs/assets/timeline.png)
+![Timeline tab](docs/assets/timeline.png)
 
-## Features
+Give it a CSV of rebuild timings and it charts build and activation time per
+rebuild, works out percentiles and trends, and compares one set of rebuilds
+with another: before and after a `flake.lock` update, the last 30 days against
+the 30 before, or `nh` against plain `nixos-rebuild`. It doesn't time anything
+itself; a small wrapper around your rebuild command writes the CSV.
 
-- **Interactive TUI (3 tabs)** built with `ratatui`:
-  - **Timeline (`1`)**: zoomable, pannable chart with stacked build/activation bars, line and dot views, linear or log scale, rebuild-order or wall-clock x-axis, rolling median/mean or level-shift overlays, sortable rebuild table, and per-rebuild detail pane.
-  - **Statistics (`2`)**: percentiles (`min`, `p25`, `p50` with 95% confidence interval, `p75`, `p90`, `p95`, `max`, `mean`, `σ`), duration histogram, daily/weekly/monthly spreads, per-tool breakdown, outcome breakdown, and plain-language insights.
-  - **Compare (`3`)**: side-by-side box plots and rank-based tests (Hodges–Lehmann shift + Mann–Whitney test) comparing before/after a pinned baseline, detected level shift, or `flake.lock` update, recent 7d/30d windows, or different rebuild tools.
-- **Live query filter (`/`)**: filter rebuilds by words (`nh`, `nov`, `failed`), exclusions (`!word`), and duration bounds (`>5m`, `<30s`).
-- **Background run-log enrichment**: reads `YYYYMMDDTHHMMSSZ-PID.log` files alongside `times.csv` without blocking startup, extracting Git revision, `flake.lock` changes, derivations built, store paths fetched, download size, NixOS system version, and failure reasons, with a built-in searchable log viewer (`Enter`).
-- **Auto-reload**: watches `times.csv` and updates the view as new rebuilds are recorded.
-- **Scriptable CLI output**: prints a clean text report automatically when piped (or with `--report`), and structured JSON with `--json`.
-
-### Statistics view
-
-![build-times statistics tab showing percentiles with 95% confidence intervals, duration histogram, weekly spreads, per-tool summary, and insights](docs/assets/statistics.png)
-
-### Compare view
-
-![build-times compare tab showing side-by-side box plots and Hodges-Lehmann and Mann-Whitney rank tests](docs/assets/compare.png)
-
-## Quick start
-
-Try it with the bundled sample history:
+## Try it
 
 ```sh
 git clone https://github.com/simonwinther/build-times
@@ -33,116 +18,18 @@ cd build-times
 nix run . -- examples/sample.csv
 ```
 
-Or run directly from GitHub against your own `times.csv`:
+`1`, `2` and `3` switch tabs, `/` filters (`nh`, `!failed`, `>5m`), `Enter`
+opens a rebuild's log and `?` lists the rest.
 
-```sh
-nix run github:simonwinther/build-times
-```
+![Statistics tab](docs/assets/statistics.png)
 
-## Install
+![Compare tab](docs/assets/compare.png)
 
-### Nix flake
+## Recording rebuilds
 
-Add `build-times` to your flake inputs:
-
-```nix
-{
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    build-times = {
-      url = "github:simonwinther/build-times";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-  };
-
-  outputs = { nixpkgs, build-times, ... }: {
-    # Use build-times.packages.${system}.default in environment.systemPackages
-    # or home.packages, or apply build-times.overlays.default.
-  };
-}
-```
-
-Or install into your profile:
-
-```sh
-nix profile install github:simonwinther/build-times
-```
-
-### Cargo (from source)
-
-Requires Rust 1.88+:
-
-```sh
-cargo build --locked --release
-install -Dm755 target/release/build-times ~/.local/bin/build-times
-```
-
-## Usage
-
-```text
-Usage: build-times [OPTIONS] [TIMES.csv]
-
-Arguments:
-  [TIMES.csv]          Duration log [default: $XDG_STATE_HOME/nixos-rebuild/times.csv]
-
-Options:
-  -r, --report         Print a text report instead of the interactive view
-                       (the default when stdin or stdout is not a terminal)
-  -i, --interactive    Always open the interactive view
-      --json           Print the analysis as JSON
-  -t, --tool NAME      Only rebuilds recorded by NAME (e.g. pinned, nh)
-  -s, --since WHEN     Only rebuilds started within a span (12h, 7d, 4w, 6m, 1y)
-                       or on or after a date (2026-11-01)
-  -u, --until DATE     Only rebuilds started before DATE
-  -q, --filter QUERY   Only rebuilds matching QUERY: words such as nh, nov or
-                       failed, !word to exclude, >5m and <30s for durations
-  -m, --metric NAME    Start with build, activation or total [default: build]
-  -x, --failed         Include failed rebuilds in the table and report rows
-  -n, --last N         List only the latest N rebuilds in the report
-      --no-logs        Do not read run logs for revisions and derivations
-      --color WHEN     Colour the report: auto, always or never [default: auto]
-  -h, --help           Show this help
-  -V, --version        Show the version
-```
-
-Examples:
-
-```sh
-# Open the interactive TUI for the default log
-build-times
-
-# Compare only the last 30 days of nh rebuilds in a plain-text report
-build-times --report --since 30d --tool nh
-
-# Emit machine-readable analytics as JSON
-build-times --json --since 90d
-```
-
-### Keybindings
-
-Press `?` inside the TUI to open the full help overlay.
-
-| Keys | Action |
-| --- | --- |
-| `1` / `2` / `3`, `Tab` / `Shift-Tab` | Switch between Timeline, Statistics, and Compare |
-| `j` / `k` / `↑` / `↓` | Select next / previous row |
-| `h` / `l` / `←` / `→` | Step to earlier / later rebuild chronologically |
-| `o` / `O`, `e` / `E` | Jump to next / previous outlier or failed rebuild |
-| `c`, `a`, `t`, `y`, `w` | Cycle chart style, stack activation, x-axis, log y-axis, trend line |
-| `+` / `-`, `[` / `]`, `0` | Zoom, pan, and reset zoom |
-| `/` | Filter rebuilds (`nh`, `!failed`, `>5m`, `<30s`) |
-| `m`, `f`, `p`, `x`, `s` / `S` | Cycle metric, tool, period, show failures, sort column |
-| `i` / `Space`, `Enter` | Inspect rebuild details / open searchable run log |
-| `b`, `v` | Pin selected rebuild as baseline / cycle comparison mode |
-| `r`, `q` / `Esc` | Reload / close overlay or quit |
-
-## Recording rebuild durations
-
-By default, `build-times` reads `$XDG_STATE_HOME/nixos-rebuild/times.csv` (falling back to `~/.local/state/nixos-rebuild/times.csv`).
-
-### CSV format
-
-Each line records one completed action (header optional):
+build-times reads `$XDG_STATE_HOME/nixos-rebuild/times.csv`
+(`~/.local/state/nixos-rebuild/times.csv` by default) or the file you pass it.
+Each line is one build or activation:
 
 ```csv
 started,operation,seconds,exit,via
@@ -152,115 +39,52 @@ started,operation,seconds,exit,via
 2026-11-04T10:01:30Z,activate,20,0,nh
 ```
 
-- `started`: RFC 3339 timestamp (`YYYY-MM-DDTHH:MM:SSZ` preferred).
-- `operation`: `build`, `activate`, `boot`, or `update` (other operations such as `sync` are ignored without error).
-- `seconds`: non-negative integer duration.
-- `exit`: process exit code (`0` = ok, `129`/`130`/`143` = interrupted, `137` = killed, other = failed).
-- `via` *(optional)*: tool label (omitted defaults to `pinned`).
+`operation` is `build`, `activate`, `boot` or `update`, and `exit` is the exit
+code. `via` names the tool and defaults to `nixos-rebuild`. A build and the
+activation after it count as one rebuild. The header is optional.
 
-A successful `build` is automatically paired with the next successful `activate` or `boot` that precedes the following build.
+Two wrappers that write this file:
 
-### Recording `nixos-rebuild` runs
+- [`examples/timed-rebuild.sh`](examples/timed-rebuild.sh) runs
+  `nixos-rebuild build` with your arguments, then switches to the result.
+- [`examples/nh-timed.sh`](examples/nh-timed.sh) wraps `nh os` and splits each
+  run where the build finishes. Alias `nh` to it.
 
-```bash
-timed-rebuild() {
-  local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/nixos-rebuild"
-  mkdir -p "$state_dir"
-  local times="$state_dir/times.csv"
-  local started status=0
+If your wrapper also saves each run's output beside the CSV as
+`YYYYMMDDTHHMMSSZ-PID.log`, named after `started`, build-times picks up the
+number of derivations built, the download size and error lines from Nix's
+output. It also reads `Revision:`, `Lock SHA256:` and `Built system:` lines if
+the wrapper prints them; comparing across `flake.lock` updates needs the lock
+hash.
 
-  started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  SECONDS=0
-  nixos-rebuild build "$@" || status=$?
-  printf '%s,build,%s,%s,nixos-rebuild\n' "$started" "$SECONDS" "$status" >> "$times"
-  (( status == 0 )) || return "$status"
+## Install
 
-  started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  SECONDS=0
-  sudo nixos-rebuild switch "$@" || status=$?
-  printf '%s,activate,%s,%s,nixos-rebuild\n' "$started" "$SECONDS" "$status" >> "$times"
-  return "$status"
-}
+Add the flake as an input:
+
+```nix
+inputs.build-times = {
+  url = "github:simonwinther/build-times";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
 ```
 
-### Recording `nh os` runs (split into build + activation)
+Then put `build-times.packages.${pkgs.stdenv.hostPlatform.system}.default` in
+`environment.systemPackages` or `home.packages`, or apply
+`build-times.overlays.default`.
 
-Because `nh os switch` creates the `--out-link` symlink right when the build finishes and before activation starts, its mtime lets a lightweight wrapper record separate `build` and `activate`/`boot` durations:
+Without Nix, `cargo install --locked --path .` needs Rust 1.88 or newer.
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-real_nh="/run/current-system/sw/bin/nh" # adjust to your real nh binary
-args=("$@")
-
-# Pass through anything other than `nh os build|switch|boot|test`
-i=0
-while (( i < ${#args[@]} )) && [[ ${args[i]} == -* ]]; do i=$((i + 1)); done
-verb="${args[i+1]:-}"
-if [[ "${args[i]:-}" != os || ! "$verb" =~ ^(build|switch|boot|test)$ ]]; then
-  exec "$real_nh" "$@"
-fi
-
-state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/nixos-rebuild"
-mkdir -p "$state_dir"
-times="$state_dir/times.csv"
-
-link=
-for ((j = i + 2; j < ${#args[@]}; j++)); do
-  case "${args[j]}" in
-    --) break ;;
-    -o | --out-link) link="${args[j + 1]:-}" ;;
-    --out-link=*) link="${args[j]#--out-link=}" ;;
-    -o?*) link="${args[j]#-o}" ;;
-  esac
-done
-if [[ -z "$link" ]]; then
-  link="$state_dir/nh-result"
-  args=("${args[@]:0:i+2}" --out-link "$link" "${args[@]:i+2}")
-fi
-
-record() { printf '%s,%s,%s,%s,nh\n' "$(date -u -d "@$1" +%Y-%m-%dT%H:%M:%SZ)" "$2" "$3" "$4" >> "$times"; }
-
-start=$(date +%s)
-status=0
-"$real_nh" "${args[@]}" || status=$?
-end=$(date +%s)
-built=$(stat -c %Y -- "$link" 2>/dev/null) || built=0
-
-if (( built >= start )); then
-  record "$start" build $((built - start)) 0
-  case "$verb" in
-    switch | test) op=activate marker=/run/current-system ;;
-    boot)          op=boot     marker=/nix/var/nix/profiles/system ;;
-    *)             op= ;;
-  esac
-  if [[ -n "$op" ]] && { (( status != 0 )) || (( $(stat -c %Y -- "$marker" 2>/dev/null || echo 0) >= built )); }; then
-    record "$built" "$op" $((end - built)) "$status"
-  fi
-elif (( status != 0 )); then
-  record "$start" build $((end - start)) "$status"
-fi
-exit "$status"
-```
-
-### Optional run-log enrichment
-
-If your wrapper tees run output into `$state_dir/YYYYMMDDTHHMMSSZ-<pid>.log` matching the `started` timestamp, `build-times` automatically extracts:
-
-- `Revision: <git-rev>`
-- `Lock SHA256: <sha256>` (detects `flake.lock` updates across builds)
-- `Built system: /nix/store/...-nixos-system-<host>-<version>`
-- Nix build/fetch plans (`these N derivations will be built:`, `these M paths will be fetched (X download, ...):`)
-- Nix/Git error lines
-
-## Development
+## Usage
 
 ```sh
-cargo test --locked --all-targets
-cargo bench --locked
-nix flake check
+build-times                        # interactive view of the default file
+build-times --since 30d --tool nh  # only nh rebuilds from the last 30 days
+build-times | less                 # piped output is a plain text report
+build-times --json                 # the analysis as JSON
 ```
+
+`build-times --help` lists every option.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT
