@@ -2,40 +2,7 @@
 
 An interactive terminal analytics TUI and CLI report generator for NixOS build and activation durations.
 
-```text
-  ▍build-times sample.csv                                    1 Timeline   2 Statistics   3 Compare   ? help
- m metric build  f tool all  p period all  x failed hidden  s sort date ↑  w trend median(5)
- 20 ok · 2 failed   p50 1m 31s 1m12–2m28   p90 3m 13s   last 1m 06s −27%   trend ↘ −43%/30d   outliers 1
- ╭ Build  ● Sat 12 Dec 20:20 nh  build 1m 06s  activate 17s ─────────────────── █ build  █ activ  ━ media ╮
- │12m┤                 ▲                                                                                  │
- │   │                ▃▃▃                                                                                 │
- │10m┤                ▅▅▅                                                                                 │
- │   │                ███                                                                                 │
- │ 8m┤                ███                                     ▂▂▂                                         │
- │   │                ███                                     ▅▅▅                                         │
- │ 6m┤                ███                                     ███                                         │
- │   │                ███                                     ███                                         │
- │ 4m┤                ███                                     ███                                         │
- │p90┄┄┄┄┄┄┄▄▄▄┄┄┄┄┄┄┄███┄┄▂▂▂┄┄▁▁▁┄┄┄┄┄┄┄▃▃▃┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄███┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄│
- │ 2m┤ ▅▅▅⠒⠊███⠉⠑▆▆▆⠒⠊███⠉⠉▆▆▆⠉⠉▅▅▅⠉⠑▇▇▇⠒⠊▇▇▇⠉⠑⠒⠒⠒⠒⠒▁▁▁⠤⣀⡀    ███                                         │
- │p50┄┄███┄┄███┄┄███┄┄███┄┄███┄┄███┄┄███┄┄███┄┄▇▇▇┄┄▆▆▆┄┄▅▅▅⠉⠉███⠉⠒▅▅▅⠒⠒▄▄▄⠒⠒▇▇▇⠒⠤▄▄▄⠤⠤▅▅▅⠤⠤▅▅▅⠤⠤▃▃▃⠤⠤▄▄▄┄│
- │  0┤ ███  ███  ███  ███  ███  ███  ███  ███  ███  ███  ███  ███  ███  ███  ███  ███  ███  ███  ███  ███ │
- │   18 Oct                   30 Oct                   14 Nov                   29 Nov                    │
- ╰───────────────────────────────────────────────────────────────────────── x: rebuild · y: linear · bars ╯
-  Rebuilds · build ────────────────────────────────────────────────────────────────────────── 11–20 of 20
-     # started ↑        tool       build activation    total                                    vs p50
-    11 Sat 14 Nov 13:15 nh        1m 19s        14s   1m 33s ████▍                                −13%    │
-    12 Tue 17 Nov 22:08 nh        7m 00s        34s   7m 34s ███████████████████████▌            +362%    │
-    13 Fri 20 Nov 10:51 pinned    1m 12s        18s   1m 30s ████                                 −21%    │
-    14 Mon 23 Nov 16:39 pinned    1m 08s        17s   1m 25s ███▊                                 −25%    │
-    15 Thu 26 Nov 19:14 nh        1m 21s        20s   1m 41s ████▌                                −11%    │
-    16 Sun 29 Nov 12:27 pinned    1m 04s        16s   1m 20s ███▋                                 −30%    █
-    17 Wed 02 Dec 15:05 nh        1m 14s        19s   1m 33s ████▏                                −19%    █
-    18 Sat 05 Dec 17:50 nh        1m 09s        18s   1m 27s ███▉                                 −24%    █
-    19 Wed 09 Dec 11:33 pinned    1m 01s        15s   1m 16s ███▍                                 −33%    █
-   ▶20 Sat 12 Dec 20:20 nh        1m 06s        17s   1m 23s ███▊                                 −27%    █
- j select  h by time  / filter  + zoom  c chart  i details  ⏎ log  b baseline  o outlier  e failure
-```
+![build-times timeline view showing stacked NixOS build and activation durations, rolling median, lock updates, and per-rebuild details](docs/assets/timeline.png)
 
 ## Features
 
@@ -48,37 +15,13 @@ An interactive terminal analytics TUI and CLI report generator for NixOS build a
 - **Auto-reload**: watches `times.csv` and updates the view as new rebuilds are recorded.
 - **Scriptable CLI output**: prints a clean text report automatically when piped (or with `--report`), and structured JSON with `--json`.
 
+### Statistics view
+
+![build-times statistics tab showing percentiles with 95% confidence intervals, duration histogram, weekly spreads, per-tool summary, and insights](docs/assets/statistics.png)
+
 ### Compare view
 
-```text
- ╭ Compare · before / after ───────────────────────────────── v next comparison  b pin baseline  m metric ╮
- │ Split at the last level shift in build time                                                            │
- │                                                                                                        │
- │ A ■ before 20 Nov 10:51     12 runs · 18 Oct – 17 Nov                                                  │
- │ B ■ since 20 Nov 10:51      8 runs · 20 Nov – 12 Dec                                                   │
- │ build        A                 ├────────────███████┃████───────────────────────────────────────┤       │
- │              B      ├─██┃██──┤                                                                         │
- │   log             1m                       2m                               5m                         │
- │ activation   A          ├─────────────────█████████┃██████████──────────────────────────────────┤      │
- │              B     ├────██┃███────┤                                                                    │
- │                  15s              20s               25s               30s               35s            │
- │ total        A         ├──────█████┃███─────────────────────────────────────────────────────────┤      │
- │              B     ├┃█┤                                                                                │
- │                1m        2m        3m        4m         5m        6m        7m        8m        9m     │
- │                box: middle half · ┃ median · whiskers: 5th–95th percentile                             │
- │               n A   n B    p50 A    p50 B  median Δ  typical Δ  P(B>A)       test                      │
- │ build          12     8   2m 25s   1m 08s      −53%       −52%    0.01  p < 0.001                      │
- │ activation     12     8      24s      17s      −29%       −27%    0.10  p = 0.003                      │
- │ total          12     8   2m 50s   1m 26s      −49%       −48%    0.02  p < 0.001                      │
- │                                                                                                        │
- │ ● Since 20 Nov 10:51, build runs are typically 52% faster than before 20 Nov 10:51 (p < 0.001,         │
- │ unlikely to be chance).                                                                                │
- │ ● Since 20 Nov 10:51, activation runs are typically 27% faster than before 20 Nov 10:51 (p = 0.003,    │
- │ unlikely to be chance).                                                                                │
- │ ● Since 20 Nov 10:51, total runs are typically 48% faster than before 20 Nov 10:51 (p < 0.001,         │
- │ unlikely to be chance).                                                                                │
- ╰────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-```
+![build-times compare tab showing side-by-side box plots and Hodges-Lehmann and Mann-Whitney rank tests](docs/assets/compare.png)
 
 ## Quick start
 
